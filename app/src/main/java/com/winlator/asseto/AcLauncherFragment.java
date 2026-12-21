@@ -27,6 +27,8 @@ import com.winlator.MainActivity;
 import com.winlator.R;
 import com.winlator.XServerDisplayActivity;
 import com.winlator.container.Container;
+import com.winlator.xenvironment.RootFS;
+import com.winlator.core.FileUtils;
 import com.winlator.container.ContainerManager;
 
 import org.json.JSONObject;
@@ -318,6 +320,38 @@ public class AcLauncherFragment extends Fragment {
                 AcRaceIniGenerator.writeRaceIni(c, car.folder, skin, track.folder, layout);
             } catch (Exception e) {
                 Toast.makeText(requireContext(), "Aviso ao gravar race.ini: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        }
+
+        // 2B.12: Auto-reparo se o prefixo .wine estiver sem kernel32.dll (race com RootFSInstaller)
+        File sys32 = new File(c.getRootDir(), ".wine/drive_c/windows/system32");
+        File kernel32 = new File(sys32, "kernel32.dll");
+        if (!kernel32.exists()) {
+            try {
+                File rootDir = RootFS.find(requireContext()).getRootDir();
+                File src64 = new File(rootDir, "opt/wine/lib/wine/x86_64-windows");
+                File src32 = new File(rootDir, "opt/wine/lib/wine/i386-windows");
+                File wow64 = new File(c.getRootDir(), ".wine/drive_c/windows/syswow64");
+                sys32.mkdirs();
+                wow64.mkdirs();
+                int copied = 0;
+                File[] f64 = src64.listFiles();
+                if (f64 != null) {
+                    for (File f : f64) {
+                        File dst = new File(sys32, f.getName());
+                        if (f.isFile() && !dst.exists()) { FileUtils.copy(f, dst); copied++; }
+                    }
+                }
+                File[] f32 = src32.listFiles();
+                if (f32 != null) {
+                    for (File f : f32) {
+                        File dst = new File(wow64, f.getName());
+                        if (f.isFile() && !dst.exists()) { FileUtils.copy(f, dst); copied++; }
+                    }
+                }
+                android.util.Log.i("AssettoAndroid", "AUTO_REPAIR copied=" + copied + " kernel32=" + kernel32.exists());
+            } catch (Exception e) {
+                android.util.Log.e("AssettoAndroid", "AUTO_REPAIR failed: " + e.getMessage());
             }
         }
 
