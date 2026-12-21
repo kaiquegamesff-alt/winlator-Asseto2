@@ -1,10 +1,13 @@
 package com.winlator.asseto;
 
+import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
+import android.provider.DocumentsContract;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -29,11 +32,15 @@ import com.winlator.container.ContainerManager;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
 public class AcLauncherFragment extends Fragment {
     private static final String PREF_AC_ROOT = "asseto_ac_root_path";
+    private static final int REQ_PICK_FOLDER = 9101;
+    private static final int REQ_PICK_LOG = 9102;
+
     private EditText rootInput;
     private TextView statusText;
     private Spinner carSpinner;
@@ -63,12 +70,14 @@ public class AcLauncherFragment extends Fragment {
         Button controlsBtn = view.findViewById(R.id.AcControlsButton);
         Button logBtn = view.findViewById(R.id.AcLogButton);
 
+        scanBtn.setText("Escolher");
+
         String savedPath = prefs.getString(PREF_AC_ROOT, "");
         rootInput.setText(savedPath);
 
-        scanBtn.setOnClickListener(v -> scanContent());
+        scanBtn.setOnClickListener(v -> openFolderPicker());
         raceBtn.setOnClickListener(v -> launchRace());
-        logBtn.setOnClickListener(v -> showLogAnalysis());
+        logBtn.setOnClickListener(v -> openLogPicker());
         configBtn.setOnClickListener(v -> {
             if (getActivity() instanceof MainActivity) {
                 ((MainActivity) getActivity()).openWinlatorSection(R.id.menu_item_containers);
@@ -97,6 +106,68 @@ public class AcLauncherFragment extends Fragment {
             scanContent();
         }
         return view;
+    }
+
+    private void openFolderPicker() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(intent, REQ_PICK_FOLDER);
+    }
+
+    private void openLogPicker() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        startActivityForResult(intent, REQ_PICK_LOG);
+    }
+
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+
+        if (requestCode == REQ_PICK_FOLDER) {
+            try {
+                requireContext().getContentResolver().takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
+                );
+            } catch (Exception ignored) {}
+            String path = treeUriToPath(uri);
+            if (!path.isEmpty()) {
+                rootInput.setText(path);
+                scanContent();
+            } else {
+                Toast.makeText(requireContext(), "Não foi possível resolver o caminho da pasta.", Toast.LENGTH_LONG).show();
+            }
+        } else if (requestCode == REQ_PICK_LOG) {
+            String result;
+            try (InputStream in = requireContext().getContentResolver().openInputStream(uri)) {
+                result = (in != null) ? AcLogAnalyzer.analyzeStream(in) : "Não foi possível abrir o arquivo.";
+            } catch (Exception e) {
+                result = "Erro ao abrir log: " + e.getMessage();
+            }
+            new AlertDialog.Builder(requireContext())
+                .setTitle("Diagnóstico do log.txt")
+                .setMessage(result)
+                .setPositiveButton("Fechar", null)
+                .show();
+        }
+    }
+
+    private String treeUriToPath(Uri uri) {
+        try {
+            String docId = DocumentsContract.getTreeDocumentId(uri);
+            String[] split = docId.split(":", 2);
+            if (split.length == 2 && "primary".equalsIgnoreCase(split[0])) {
+                return "/storage/emulated/0/" + split[1];
+            } else if (split.length == 1 && "primary".equalsIgnoreCase(split[0])) {
+                return "/storage/emulated/0";
+            } else if (split.length == 2) {
+                return "/storage/" + split[0] + "/" + split[1];
+            }
+        } catch (Exception ignored) {}
+        return "";
     }
 
     private void ensureDefaultContainer(@Nullable Runnable onReady) {
@@ -133,17 +204,10 @@ public class AcLauncherFragment extends Fragment {
     }
 
     private void promptGameFolder() {
-        final EditText input = new EditText(requireContext());
-        input.setHint("/storage/emulated/0/Download/AssettoCorsa");
-        input.setSingleLine(true);
         new AlertDialog.Builder(requireContext())
             .setTitle("Pasta do Assetto Corsa")
-            .setMessage("Informe a pasta onde está o acs.exe (ex.: Download/AssettoCorsa):")
-            .setView(input)
-            .setPositiveButton("Salvar", (d, w) -> {
-                rootInput.setText(input.getText().toString().trim());
-                scanContent();
-            })
+            .setMessage("Selecione no gerenciador de arquivos a pasta onde está o acs.exe:")
+            .setPositiveButton("Escolher pasta", (d, w) -> openFolderPicker())
             .setNegativeButton("Depois", null)
             .show();
     }
@@ -191,6 +255,15 @@ public class AcLauncherFragment extends Fragment {
             ensureDefaultContainer(this::launchRace);
             return;
         }
+
+        String path = rootInput.getText().toString().trim();
+        File acsExe = new File(path, "acs.exe");
+        if (!acsExe.exists()) {
+            Toast.makeText(requireContext(), "acs.exe não encontrado nessa pasta. Selecione a pasta do jogo.", Toast.LENGTH_LONG).show();
+            openFolderPicker();
+            return;
+        }
+
         int carPos = carSpinner.getSelectedItemPosition();
         int trackPos = trackSpinner.getSelectedItemPosition();
         int layoutPos = layoutSpinner.getSelectedItemPosition();
@@ -209,24 +282,7 @@ public class AcLauncherFragment extends Fragment {
 
         Intent intent = new Intent(requireContext(), XServerDisplayActivity.class);
         intent.putExtra("container_id", c.id);
-
-        String path = rootInput.getText().toString().trim();
-        File acsExe = new File(path, "acs.exe");
-        if (acsExe.exists()) {
-            intent.putExtra("exec_path", acsExe.getAbsolutePath());
-        }
+        intent.putExtra("exec_path", acsExe.getAbsolutePath());
         startActivity(intent);
-    }
-
-    private void showLogAnalysis() {
-        Container c = getDefaultContainer();
-        String result = (c == null)
-            ? "Nenhum container encontrado."
-            : AcLogAnalyzer.analyze(AcRaceIniGenerator.findLogFile(c));
-        new AlertDialog.Builder(requireContext())
-            .setTitle("Diagnóstico do log.txt")
-            .setMessage(result)
-            .setPositiveButton("Fechar", null)
-            .show();
     }
 }
