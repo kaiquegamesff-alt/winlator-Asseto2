@@ -968,16 +968,34 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         else {
             Intent intent = getIntent();
             if (intent.hasExtra("exec_path")) {
-                execPath = WineUtils.unixToDOSPath(intent.getStringExtra("exec_path"), container);
+                String rawExecPath = intent.getStringExtra("exec_path");
+                if (rawExecPath != null) {
+                    rawExecPath = rawExecPath.replace("//", "/");
+                    execPath = WineUtils.unixToDOSPath(rawExecPath, container);
+                    if (execPath == null || execPath.isEmpty()) {
+                        if (rawExecPath.matches("^[A-Za-z]:[\\\\/].*")) {
+                            execPath = rawExecPath;
+                        }
+                        else if (rawExecPath.startsWith("/storage/emulated/0/Download/")) {
+                            execPath = "D:\\" + rawExecPath.substring("/storage/emulated/0/Download/".length()).replace('/', '\\');
+                        }
+                        else if (rawExecPath.startsWith("/storage/emulated/0/")) {
+                            execPath = "Z:" + rawExecPath.replace('/', '\\');
+                        }
+                        else {
+                            execPath = null;
+                        }
+                    }
+                }
 
-                if (execPath.endsWith(".lnk")) {
+                if (execPath != null && execPath.endsWith(".lnk")) {
                     cmdArgs = "\""+execPath+"\"";
                     execPath = null;
                 }
             }
         }
 
-        if (execPath != null) {
+        if (execPath != null && !execPath.isEmpty()) {
             String execDir = FileUtils.getDirname(execPath);
             String filename = FileUtils.getName(execPath);
             int dotIndex, spaceIndex;
