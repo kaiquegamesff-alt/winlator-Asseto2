@@ -142,7 +142,6 @@ public class XConnectorEpoll {
         this.multithreadedClients = multithreadedClients;
     }
 
-    @CriticalNative
     public static native void closeFd(int fd);
 
     private native long nativeAllocate(String sockPath);

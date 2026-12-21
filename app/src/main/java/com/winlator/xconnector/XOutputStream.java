@@ -127,34 +127,25 @@ public class XOutputStream implements XStreamLock {
 
     private native long nativeAllocate(int fd, int initialCapacity);
 
-    @CriticalNative
     private static native void setAncillaryFd(long nativePtr, int ancillaryFd);
 
-    @CriticalNative
     private static native void writeByte(long nativePtr, byte value);
 
-    @CriticalNative
     private static native void writeShort(long nativePtr, short value);
 
-    @CriticalNative
     private static native void writeInt(long nativePtr, int value);
 
-    @CriticalNative
     private static native void writeLong(long nativePtr, long value);
 
-    @CriticalNative
     private static native void writePad(long nativePtr, int length);
 
     private static native void writeAt(long nativePtr, int position, byte[] data);
 
     private static native void writeByteBuffer(long nativePtr, ByteBuffer data, int offset, int length);
 
-    @CriticalNative
     private static native boolean sendData(long nativePtr);
 
-    @CriticalNative
     private static native void destroy(long nativePtr);
 
-    @CriticalNative
     private static native int length(long nativePtr);
 }
