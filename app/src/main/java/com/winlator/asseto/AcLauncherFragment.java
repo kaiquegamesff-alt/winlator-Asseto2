@@ -1,0 +1,154 @@
+package com.winlator.asseto;
+
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.preference.PreferenceManager;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+
+import com.winlator.R;
+import com.winlator.XServerDisplayActivity;
+import com.winlator.container.Container;
+import com.winlator.container.ContainerManager;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+
+public class AcLauncherFragment extends Fragment {
+    private static final String PREF_AC_ROOT = "asseto_ac_root_path";
+    private EditText rootInput;
+    private TextView statusText;
+    private Spinner carSpinner;
+    private Spinner trackSpinner;
+    private Spinner layoutSpinner;
+
+    private List<AcContentScanner.CarInfo> cars = new ArrayList<>();
+    private List<AcContentScanner.TrackInfo> tracks = new ArrayList<>();
+    private SharedPreferences prefs;
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+        View view = inflater.inflate(R.layout.ac_launcher_fragment, container, false);
+        prefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
+
+        rootInput = view.findViewById(R.id.AcRootPathInput);
+        statusText = view.findViewById(R.id.AcStatusText);
+        carSpinner = view.findViewById(R.id.AcCarSpinner);
+        trackSpinner = view.findViewById(R.id.AcTrackSpinner);
+        layoutSpinner = view.findViewById(R.id.AcLayoutSpinner);
+
+        Button scanBtn = view.findViewById(R.id.AcScanButton);
+        Button raceBtn = view.findViewById(R.id.AcRaceButton);
+        Button logBtn = view.findViewById(R.id.AcLogButton);
+
+        String savedPath = prefs.getString(PREF_AC_ROOT, "/storage/emulated/0/Download/AssettoCorsa");
+        rootInput.setText(savedPath);
+
+        scanBtn.setOnClickListener(v -> scanContent());
+        raceBtn.setOnClickListener(v -> launchRace());
+        logBtn.setOnClickListener(v -> showLogAnalysis());
+
+        trackSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View v, int position, long id) {
+                updateLayouts(position);
+            }
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+
+        scanContent();
+        return view;
+    }
+
+    private void scanContent() {
+        String path = rootInput.getText().toString().trim();
+        prefs.edit().putString(PREF_AC_ROOT, path).apply();
+
+        File root = new File(path);
+        cars = AcContentScanner.scanCars(root);
+        tracks = AcContentScanner.scanTracks(root);
+
+        ArrayAdapter<AcContentScanner.CarInfo> carAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, cars);
+        carSpinner.setAdapter(carAdapter);
+
+        ArrayAdapter<AcContentScanner.TrackInfo> trackAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, tracks);
+        trackSpinner.setAdapter(trackAdapter);
+
+        updateLayouts(0);
+        statusText.setText(cars.size() + " carros • " + tracks.size() + " pistas • SD845 854x480");
+    }
+
+    private void updateLayouts(int trackPos) {
+        List<String> layouts = new ArrayList<>();
+        if (trackPos >= 0 && trackPos < tracks.size()) {
+            for (String l : tracks.get(trackPos).layouts) {
+                layouts.add(l.isEmpty() ? "(padrão)" : l);
+            }
+        }
+        ArrayAdapter<String> layoutAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, layouts);
+        layoutSpinner.setAdapter(layoutAdapter);
+    }
+
+    private Container getDefaultContainer() {
+        ContainerManager manager = new ContainerManager(requireContext());
+        ArrayList<Container> list = manager.getContainers();
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    private void launchRace() {
+        Container c = getDefaultContainer();
+        if (c == null) {
+            Toast.makeText(requireContext(), "Crie 1 container no menu lateral (Containers) primeiro.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        int carPos = carSpinner.getSelectedItemPosition();
+        int trackPos = trackSpinner.getSelectedItemPosition();
+        int layoutPos = layoutSpinner.getSelectedItemPosition();
+
+        if (carPos >= 0 && carPos < cars.size() && trackPos >= 0 && trackPos < tracks.size()) {
+            AcContentScanner.CarInfo car = cars.get(carPos);
+            AcContentScanner.TrackInfo track = tracks.get(trackPos);
+            String skin = car.skins.isEmpty() ? "" : car.skins.get(0);
+            String layout = (layoutPos >= 0 && layoutPos < track.layouts.size()) ? track.layouts.get(layoutPos) : "";
+            try {
+                AcRaceIniGenerator.writeRaceIni(c, car.folder, skin, track.folder, layout);
+                Toast.makeText(requireContext(), "race.ini salvo! Abrindo container...", Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(requireContext(), "Aviso ao gravar race.ini: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        }
+
+        Intent intent = new Intent(requireContext(), XServerDisplayActivity.class);
+        intent.putExtra("container_id", c.id);
+        startActivity(intent);
+    }
+
+    private void showLogAnalysis() {
+        Container c = getDefaultContainer();
+        String result = (c == null)
+            ? "Nenhum container encontrado."
+            : AcLogAnalyzer.analyze(AcRaceIniGenerator.findLogFile(c));
+        new AlertDialog.Builder(requireContext())
+            .setTitle("Diagnóstico do log.txt")
+            .setMessage(result)
+            .setPositiveButton("Fechar", null)
+            .show();
+    }
+}
