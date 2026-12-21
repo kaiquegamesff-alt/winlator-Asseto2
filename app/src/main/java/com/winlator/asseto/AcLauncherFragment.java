@@ -73,11 +73,17 @@ public class AcLauncherFragment extends Fragment {
         scanBtn.setText("Escolher");
 
         String savedPath = prefs.getString(PREF_AC_ROOT, "");
+        if (savedPath.startsWith("/storage/raw/")) {
+            savedPath = savedPath.substring("/storage/raw/".length()).replace("//", "/");
+            prefs.edit().putString(PREF_AC_ROOT, savedPath).apply();
+        }
         rootInput.setText(savedPath);
 
         scanBtn.setOnClickListener(v -> openFolderPicker());
         raceBtn.setOnClickListener(v -> launchRace());
         logBtn.setOnClickListener(v -> openLogPicker());
+        Button presetsBtn = view.findViewById(R.id.AcPresetsButton);
+        if (presetsBtn != null) presetsBtn.setOnClickListener(v -> showPresetsDialog());
         configBtn.setOnClickListener(v -> {
             if (getActivity() instanceof MainActivity) {
                 ((MainActivity) getActivity()).openWinlatorSection(R.id.menu_item_containers);
@@ -106,6 +112,38 @@ public class AcLauncherFragment extends Fragment {
             scanContent();
         }
         return view;
+    }
+
+    private void showPresetsDialog() {
+        Container c = getDefaultContainer();
+        if (c == null) {
+            Toast.makeText(requireContext(), "Aguarde a criação do container primeiro.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String[] options = new String[] {
+            "Vídeo: 854x480 (SD845 recomendado)",
+            "Vídeo: 960x540 (Equilibrado)",
+            "Vídeo: 1280x720 (HD)",
+            "Controle: Teclado Setas",
+            "Controle: Teclado WASD",
+            "Controle: Xbox 360 Stick"
+        };
+        new AlertDialog.Builder(requireContext())
+            .setTitle("Presets (video.ini / controls.ini)")
+            .setItems(options, (d, which) -> {
+                try {
+                    if (which == 0) AcPresets.writeVideoIni(c, 854, 480);
+                    else if (which == 1) AcPresets.writeVideoIni(c, 960, 540);
+                    else if (which == 2) AcPresets.writeVideoIni(c, 1280, 720);
+                    else if (which == 3) AcPresets.writeControlsIni(c, "arrows");
+                    else if (which == 4) AcPresets.writeControlsIni(c, "wasd");
+                    else if (which == 5) AcPresets.writeControlsIni(c, "xbox");
+                    Toast.makeText(requireContext(), "Preset aplicado no container!", Toast.LENGTH_SHORT).show();
+                } catch (Exception e) {
+                    Toast.makeText(requireContext(), "Erro: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            })
+            .show();
     }
 
     private void openFolderPicker() {
@@ -158,6 +196,9 @@ public class AcLauncherFragment extends Fragment {
     private String treeUriToPath(Uri uri) {
         try {
             String docId = DocumentsContract.getTreeDocumentId(uri);
+            if (docId.startsWith("raw:")) {
+                return docId.substring(4).replace("//", "/");
+            }
             String[] split = docId.split(":", 2);
             if (split.length == 2 && "primary".equalsIgnoreCase(split[0])) {
                 return "/storage/emulated/0/" + split[1];

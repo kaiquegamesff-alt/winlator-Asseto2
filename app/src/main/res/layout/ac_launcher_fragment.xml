@@ -179,6 +179,16 @@
         </LinearLayout>
 
         <Button
+            android:id="@+id/AcPresetsButton"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="#1F2430"
+            android:text="Presets (vídeo / controles)"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp" />
+
+        <Button
             android:id="@+id/AcLogButton"
             android:layout_width="match_parent"
             android:layout_height="44dp"
