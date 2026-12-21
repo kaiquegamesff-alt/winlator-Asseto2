@@ -164,7 +164,6 @@ public abstract class GPUHelper {
 
     public static native String[] vkGetDeviceExtensions();
 
-    @CriticalNative
     public static native int vkGetApiVersion();
 
     public static native void setGlobalEGLContext();
