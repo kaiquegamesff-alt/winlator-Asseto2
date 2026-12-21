@@ -20,6 +20,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.winlator.MainActivity;
 import com.winlator.R;
 import com.winlator.XServerDisplayActivity;
 import com.winlator.container.Container;
@@ -55,14 +56,26 @@ public class AcLauncherFragment extends Fragment {
 
         Button scanBtn = view.findViewById(R.id.AcScanButton);
         Button raceBtn = view.findViewById(R.id.AcRaceButton);
+        Button configBtn = view.findViewById(R.id.AcConfigButton);
+        Button controlsBtn = view.findViewById(R.id.AcControlsButton);
         Button logBtn = view.findViewById(R.id.AcLogButton);
 
-        String savedPath = prefs.getString(PREF_AC_ROOT, "/storage/emulated/0/Download/AssettoCorsa");
+        String savedPath = prefs.getString(PREF_AC_ROOT, "");
         rootInput.setText(savedPath);
 
         scanBtn.setOnClickListener(v -> scanContent());
         raceBtn.setOnClickListener(v -> launchRace());
         logBtn.setOnClickListener(v -> showLogAnalysis());
+        configBtn.setOnClickListener(v -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).openWinlatorSection(R.id.menu_item_containers);
+            }
+        });
+        controlsBtn.setOnClickListener(v -> {
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).openWinlatorSection(R.id.menu_item_input_controls);
+            }
+        });
 
         trackSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -73,8 +86,28 @@ public class AcLauncherFragment extends Fragment {
             public void onNothingSelected(AdapterView<?> parent) {}
         });
 
-        scanContent();
+        if (savedPath.isEmpty()) {
+            promptGameFolder();
+        } else {
+            scanContent();
+        }
         return view;
+    }
+
+    private void promptGameFolder() {
+        final EditText input = new EditText(requireContext());
+        input.setHint("/storage/emulated/0/Download/AssettoCorsa");
+        input.setSingleLine(true);
+        new AlertDialog.Builder(requireContext())
+            .setTitle("Pasta do Assetto Corsa")
+            .setMessage("Informe a pasta onde está o acs.exe (ex.: Download/AssettoCorsa):")
+            .setView(input)
+            .setPositiveButton("Salvar", (d, w) -> {
+                rootInput.setText(input.getText().toString().trim());
+                scanContent();
+            })
+            .setNegativeButton("Depois", null)
+            .show();
     }
 
     private void scanContent() {
@@ -92,7 +125,8 @@ public class AcLauncherFragment extends Fragment {
         trackSpinner.setAdapter(trackAdapter);
 
         updateLayouts(0);
-        statusText.setText(cars.size() + " carros • " + tracks.size() + " pistas • SD845 854x480");
+        String exeOk = new File(root, "acs.exe").exists() ? "acs.exe OK" : "acs.exe não achado";
+        statusText.setText(exeOk + " • " + cars.size() + " carros • " + tracks.size() + " pistas");
     }
 
     private void updateLayouts(int trackPos) {
@@ -115,7 +149,10 @@ public class AcLauncherFragment extends Fragment {
     private void launchRace() {
         Container c = getDefaultContainer();
         if (c == null) {
-            Toast.makeText(requireContext(), "Crie 1 container no menu lateral (Containers) primeiro.", Toast.LENGTH_LONG).show();
+            Toast.makeText(requireContext(), "Configure o container em Driver / DXVK primeiro.", Toast.LENGTH_LONG).show();
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).openWinlatorSection(R.id.menu_item_containers);
+            }
             return;
         }
         int carPos = carSpinner.getSelectedItemPosition();
@@ -129,7 +166,6 @@ public class AcLauncherFragment extends Fragment {
             String layout = (layoutPos >= 0 && layoutPos < track.layouts.size()) ? track.layouts.get(layoutPos) : "";
             try {
                 AcRaceIniGenerator.writeRaceIni(c, car.folder, skin, track.folder, layout);
-                Toast.makeText(requireContext(), "race.ini salvo! Abrindo container...", Toast.LENGTH_SHORT).show();
             } catch (Exception e) {
                 Toast.makeText(requireContext(), "Aviso ao gravar race.ini: " + e.getMessage(), Toast.LENGTH_LONG).show();
             }
