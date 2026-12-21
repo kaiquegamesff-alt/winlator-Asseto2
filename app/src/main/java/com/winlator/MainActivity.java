@@ -176,7 +176,6 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         }
     }
 
-    @Override
     public void openWinlatorSection(int menuItemId) {
         NavigationView nav = findViewById(R.id.NavigationView);
         if (nav != null && nav.getMenu().findItem(menuItemId) != null) {
@@ -185,6 +184,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         }
     }
 
+    @Override
     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
         FragmentManager fragmentManager = getSupportFragmentManager();
         if (fragmentManager.getBackStackEntryCount() > 0) {
