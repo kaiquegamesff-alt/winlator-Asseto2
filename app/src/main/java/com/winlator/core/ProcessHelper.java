@@ -100,7 +100,8 @@ public abstract class ProcessHelper {
                 while ((line = reader.readLine()) != null) {
                     synchronized (debugCallbacks) {
                         if (!debugCallbacks.isEmpty()) {
-                            for (Callback<String> callback : debugCallbacks) callback.call(line);
+                            for (Callback<String> callback : debugCallbacks) android.util.Log.i("AssettoAndroid", "OUT: " + line);
+                callback.call(line);
                         }
                         else if (MainActivity.DEBUG_MODE) System.out.println(line);
                     }
