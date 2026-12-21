@@ -26,6 +26,8 @@ import com.winlator.XServerDisplayActivity;
 import com.winlator.container.Container;
 import com.winlator.container.ContainerManager;
 
+import org.json.JSONObject;
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,6 +43,7 @@ public class AcLauncherFragment extends Fragment {
     private List<AcContentScanner.CarInfo> cars = new ArrayList<>();
     private List<AcContentScanner.TrackInfo> tracks = new ArrayList<>();
     private SharedPreferences prefs;
+    private boolean creatingContainer = false;
 
     @Nullable
     @Override
@@ -86,12 +89,47 @@ public class AcLauncherFragment extends Fragment {
             public void onNothingSelected(AdapterView<?> parent) {}
         });
 
+        ensureDefaultContainer(null);
+
         if (savedPath.isEmpty()) {
             promptGameFolder();
         } else {
             scanContent();
         }
         return view;
+    }
+
+    private void ensureDefaultContainer(@Nullable Runnable onReady) {
+        if (!isAdded()) return;
+        Container existing = getDefaultContainer();
+        if (existing != null) {
+            if (onReady != null) onReady.run();
+            return;
+        }
+        if (creatingContainer) return;
+        creatingContainer = true;
+        statusText.setText("Criando container Assetto Android (SD845)...");
+
+        try {
+            ContainerManager manager = new ContainerManager(requireContext());
+            JSONObject data = new JSONObject();
+            data.put("name", "Assetto Android");
+            manager.createContainerAsync(data, c -> {
+                creatingContainer = false;
+                if (!isAdded()) return;
+                requireActivity().runOnUiThread(() -> {
+                    if (c != null) {
+                        Toast.makeText(requireContext(), "Container pronto!", Toast.LENGTH_SHORT).show();
+                        if (onReady != null) onReady.run();
+                    } else {
+                        statusText.setText("Aguardando instalação dos arquivos...");
+                    }
+                });
+            });
+        } catch (Exception e) {
+            creatingContainer = false;
+            statusText.setText("Aguardando instalação dos arquivos...");
+        }
     }
 
     private void promptGameFolder() {
@@ -149,10 +187,8 @@ public class AcLauncherFragment extends Fragment {
     private void launchRace() {
         Container c = getDefaultContainer();
         if (c == null) {
-            Toast.makeText(requireContext(), "Configure o container em Driver / DXVK primeiro.", Toast.LENGTH_LONG).show();
-            if (getActivity() instanceof MainActivity) {
-                ((MainActivity) getActivity()).openWinlatorSection(R.id.menu_item_containers);
-            }
+            Toast.makeText(requireContext(), "Criando container automaticamente...", Toast.LENGTH_SHORT).show();
+            ensureDefaultContainer(this::launchRace);
             return;
         }
         int carPos = carSpinner.getSelectedItemPosition();
@@ -173,6 +209,12 @@ public class AcLauncherFragment extends Fragment {
 
         Intent intent = new Intent(requireContext(), XServerDisplayActivity.class);
         intent.putExtra("container_id", c.id);
+
+        String path = rootInput.getText().toString().trim();
+        File acsExe = new File(path, "acs.exe");
+        if (acsExe.exists()) {
+            intent.putExtra("exec_path", acsExe.getAbsolutePath());
+        }
         startActivity(intent);
     }
 

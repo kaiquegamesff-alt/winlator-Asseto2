@@ -20,6 +20,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
+import android.widget.Toast;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import com.winlator.asseto.AcLauncherFragment;
@@ -47,6 +48,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     private Callback<Uri> openFileCallback;
     private SharedPreferences preferences;
     private Fragment currentFragment;
+    private long lastBackPressedTime = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -130,12 +132,19 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
                 BaseFileManagerFragment fileManagerFragment = (BaseFileManagerFragment)currentFragment;
                 if (fileManagerFragment.onBackPressed()) return;
             }
-            else if (currentFragment instanceof ContainersFragment) {
-                finish();
+            else if (currentFragment instanceof AcLauncherFragment) {
+                long now = System.currentTimeMillis();
+                if (now - lastBackPressedTime < 2000) {
+                    finish();
+                } else {
+                    lastBackPressedTime = now;
+                    Toast.makeText(this, "Toque em Voltar novamente para sair", Toast.LENGTH_SHORT).show();
+                }
+                return;
             }
         }
 
-        showFragment(new ContainersFragment());
+        showFragment(new AcLauncherFragment());
     }
 
     public void setOpenFileCallback(Callback<Uri> openFileCallback) {
