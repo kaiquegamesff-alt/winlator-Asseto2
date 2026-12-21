@@ -972,6 +972,18 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 if (rawExecPath != null) {
                     rawExecPath = rawExecPath.replace("//", "/");
                     execPath = WineUtils.unixToDOSPath(rawExecPath, container);
+                    if (execPath == null || execPath.isEmpty() || execPath.equals("\\") || execPath.equals("/")) {
+                        execPath = "";
+                        String lowerRaw = rawExecPath.toLowerCase(java.util.Locale.ENGLISH);
+                        for (com.winlator.container.Drive d : container.drivesIterator()) {
+                            String dp = d.path.replaceAll("/+$", "").toLowerCase(java.util.Locale.ENGLISH);
+                            if (!dp.isEmpty() && lowerRaw.startsWith(dp + "/")) {
+                                execPath = d.letter + ":" + rawExecPath.substring(dp.length()).replace('/', '\\');
+                                break;
+                            }
+                        }
+                    }
+                    android.util.Log.i("AssettoAndroid", "raw=" + rawExecPath + " -> execPath=" + execPath);
                     if (execPath == null || execPath.isEmpty()) {
                         if (rawExecPath.matches("^[A-Za-z]:[\\\\/].*")) {
                             execPath = rawExecPath;
@@ -1007,6 +1019,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         }
 
         if (cmdArgs.isEmpty()) cmdArgs = "/dir C:\\windows \"wfm.exe\"";
+        android.util.Log.i("AssettoAndroid", "cmdArgs=" + cmdArgs);
 
         if (overrideEnvVars != null && overrideEnvVars.has("EXTRA_EXEC_ARGS")) {
             cmdArgs += " "+overrideEnvVars.get("EXTRA_EXEC_ARGS");
