@@ -58,7 +58,17 @@ public class AcModInstaller {
             MappingPlan plan = buildPlan(entryNames);
 
             if (plan.prefixMap.isEmpty()) {
-                result.message = "Nenhum carro ou pista reconhecido neste arquivo.";
+                boolean looksLikeSkin = false;
+                for (String n : entryNames) {
+                    String ln = n.toLowerCase(Locale.ROOT);
+                    if (ln.contains("ui_skin.json") || ln.contains("livery.png") || ln.contains("/skins/")) {
+                        looksLikeSkin = true;
+                        break;
+                    }
+                }
+                result.message = looksLikeSkin
+                    ? "Este arquivo parece ser uma SKIN, não um carro/pista completo."
+                    : "Nenhum carro ou pista reconhecido neste arquivo.";
                 return result;
             }
 

@@ -27,7 +27,10 @@ import java.net.URL;
 
 public class AcModBrowserActivity extends AppCompatActivity {
     public static final String EXTRA_AC_ROOT = "ac_root";
-    private static final String HOME_URL = "https://www.overtake.gg/downloads/categories/assetto-corsa.1/";
+    private static final String URL_CARS = "https://www.overtake.gg/downloads/categories/ac-cars.6/";
+    private static final String URL_TRACKS = "https://www.overtake.gg/downloads/categories/ac-tracks.8/";
+    private static final String URL_ASSETTOWORLD = "https://www.assettoworld.com/";
+    private static final String HOME_URL = URL_CARS;
 
     private WebView webView;
     private ProgressBar progressBar;
@@ -78,7 +81,25 @@ public class AcModBrowserActivity extends AppCompatActivity {
         webView = new WebView(this);
         webView.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        LinearLayout catBar = new LinearLayout(this);
+        catBar.setOrientation(LinearLayout.HORIZONTAL);
+        catBar.setBackgroundColor(Color.parseColor("#0F131B"));
+        int cp = (int) (4 * getResources().getDisplayMetrics().density);
+        catBar.setPadding(cp, cp, cp, cp);
+
+        Button carsTab = makeCatButton("Carros (OT)");
+        Button tracksTab = makeCatButton("Pistas (OT)");
+        Button awTab = makeCatButton("AssettoWorld");
+        carsTab.setOnClickListener(v -> webView.loadUrl(URL_CARS));
+        tracksTab.setOnClickListener(v -> webView.loadUrl(URL_TRACKS));
+        awTab.setOnClickListener(v -> webView.loadUrl(URL_ASSETTOWORLD));
+
+        catBar.addView(carsTab);
+        catBar.addView(tracksTab);
+        catBar.addView(awTab);
+
         root.addView(bar);
+        root.addView(catBar);
         root.addView(progressBar);
         root.addView(webView);
         setContentView(root);
@@ -132,6 +153,22 @@ public class AcModBrowserActivity extends AppCompatActivity {
         closeBtn.setOnClickListener(v -> finish());
 
         webView.loadUrl(HOME_URL);
+    }
+
+    private Button makeCatButton(String label) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(12);
+        b.setTextColor(Color.WHITE);
+        b.setBackgroundColor(Color.parseColor("#1D2330"));
+        int m = (int) (3 * getResources().getDisplayMetrics().density);
+        int h = (int) (34 * getResources().getDisplayMetrics().density);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, h, 1f);
+        lp.setMargins(m, 0, m, 0);
+        b.setLayoutParams(lp);
+        b.setPadding(0, 0, 0, 0);
+        return b;
     }
 
     private Button makeBarButton(String label) {
