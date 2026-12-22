@@ -323,6 +323,10 @@ public class AcLauncherFragment extends Fragment {
             AcContentScanner.TrackInfo track = tracks.get(trackPos);
             String skin = car.skins.isEmpty() ? "" : car.skins.get(0);
             String layout = (layoutPos >= 0 && layoutPos < track.layouts.size()) ? track.layouts.get(layoutPos) : "";
+            AcAutoFixer.FixReport fix = AcAutoFixer.fixCar(new File(path, "content/cars/" + car.folder));
+            if (fix.hasChangesOrWarnings()) {
+                Toast.makeText(requireContext(), fix.summary(), Toast.LENGTH_LONG).show();
+            }
             try {
                 AcRaceIniGenerator.writeRaceIni(c, car.folder, skin, track.folder, layout);
             } catch (Exception e) {
