@@ -220,6 +220,11 @@ public class AcLauncherFragment extends Fragment {
             if (onReady != null) onReady.run();
             return;
         }
+        File wineReadyMarker = new File(RootFS.find(requireContext()).getRootDir(), "opt/wine/lib/wine/x86_64-windows/kernel32.dll");
+        if (!wineReadyMarker.exists()) {
+            statusText.setText("Aguardando instalação dos arquivos do sistema...");
+            return;
+        }
         if (creatingContainer) return;
         creatingContainer = true;
         statusText.setText("Criando container Assetto Android (SD845)...");
