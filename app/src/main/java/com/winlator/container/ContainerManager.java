@@ -50,12 +50,17 @@ public class ContainerManager {
                 for (File file : files) {
                     if (file.isDirectory()) {
                         if (file.getName().startsWith(RootFS.USER+"-")) {
-                            Container container = new Container(Integer.parseInt(file.getName().replace(RootFS.USER+"-", "")));
-                            container.setRootDir(new File(homeDir, RootFS.USER+"-"+container.id));
-                            JSONObject data = new JSONObject(FileUtils.readString(container.getConfigFile()));
-                            container.loadData(data);
-                            containers.add(container);
-                            maxContainerId = Math.max(maxContainerId, container.id);
+                            try {
+                                Container container = new Container(Integer.parseInt(file.getName().replace(RootFS.USER+"-", "")));
+                                container.setRootDir(new File(homeDir, RootFS.USER+"-"+container.id));
+                                String rawConfig = FileUtils.readString(container.getConfigFile());
+                                if (rawConfig == null || rawConfig.trim().isEmpty()) continue;
+                                JSONObject data = new JSONObject(rawConfig);
+                                container.loadData(data);
+                                containers.add(container);
+                                maxContainerId = Math.max(maxContainerId, container.id);
+                            }
+                            catch (Exception ignored) {}
                         }
                     }
                 }
