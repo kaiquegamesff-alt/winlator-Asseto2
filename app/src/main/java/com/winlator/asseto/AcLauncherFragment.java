@@ -233,6 +233,8 @@ public class AcLauncherFragment extends Fragment {
             ContainerManager manager = new ContainerManager(requireContext());
             JSONObject data = new JSONObject();
             data.put("name", "Assetto Android");
+            data.put("graphicsDriver", com.winlator.container.GraphicsDrivers.TURNIP + "," + com.winlator.container.GraphicsDrivers.DEFAULT_OPENGL_DRIVER);
+            data.put("dxwrapper", "dxvk");
             manager.createContainerAsync(data, c -> {
                 creatingContainer = false;
                 if (!isAdded()) return;

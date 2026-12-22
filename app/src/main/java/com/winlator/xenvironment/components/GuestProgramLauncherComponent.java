@@ -105,16 +105,8 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
         File shmDir = new File(rootDir, "/tmp/shm");
         if (!shmDir.isDirectory()) shmDir.mkdirs();
 
-        envVars.put("BOX64_NOBANNER", "0");
-        envVars.put("BOX64_LOG", "1");
-        envVars.put("WINEDEBUG", "err+all");
         String command = rootDir+"/usr/local/bin/box64 "+guestExecutable;
-        android.util.Log.i("AssettoAndroid", "EXEC=" + command);
-        android.util.Log.i("AssettoAndroid", "BOX64_EXISTS=" + new File(rootDir+"/usr/local/bin/box64").exists());
-
-        ProcessHelper.addDebugCallback(line -> {});
         return ProcessHelper.exec(command, envVars, rootDir, (status) -> {
-            android.util.Log.i("AssettoAndroid", "EXIT_STATUS=" + status);
             synchronized (lock) {
                 pid = -1;
             }
