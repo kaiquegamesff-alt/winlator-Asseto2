@@ -89,6 +89,33 @@ public class AcAutoFixer {
         return report;
     }
 
+    public static FixReport restoreCar(File carDir) {
+        FixReport report = new FixReport();
+        if (carDir == null || !carDir.isDirectory()) return report;
+        File dataDir = new File(carDir, "data");
+        if (!dataDir.isDirectory()) return report;
+
+        File flamesBak = new File(dataDir, "flames.ini.bak");
+        if (flamesBak.isFile()) {
+            File flames = new File(dataDir, "flames.ini");
+            if (flames.exists()) flames.delete();
+            if (flamesBak.renameTo(flames)) {
+                report.applied.add("flames.ini restaurado");
+            }
+        }
+
+        File carBak = new File(dataDir, "car.ini.bak");
+        if (carBak.isFile()) {
+            File carIni = new File(dataDir, "car.ini");
+            if (carIni.exists()) carIni.delete();
+            if (carBak.renameTo(carIni)) {
+                report.applied.add("car.ini restaurado");
+            }
+        }
+
+        return report;
+    }
+
     private static String readFile(File file) throws Exception {
         byte[] buf = new byte[(int) file.length()];
         try (FileInputStream fis = new FileInputStream(file)) {

@@ -83,7 +83,7 @@ public class AcLauncherFragment extends Fragment {
 
         scanBtn.setOnClickListener(v -> openFolderPicker());
         raceBtn.setOnClickListener(v -> launchRace());
-        logBtn.setOnClickListener(v -> openLogPicker());
+        logBtn.setOnClickListener(v -> showDiagnosticsDialog());
         Button presetsBtn = view.findViewById(R.id.AcPresetsButton);
         if (presetsBtn != null) presetsBtn.setOnClickListener(v -> showPresetsDialog());
         configBtn.setOnClickListener(v -> {
@@ -152,6 +152,37 @@ public class AcLauncherFragment extends Fragment {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         startActivityForResult(intent, REQ_PICK_FOLDER);
+    }
+
+    private void showDiagnosticsDialog() {
+        String[] options = new String[] {
+            "Analisar log.txt do Assetto Corsa",
+            "AutoFix no carro selecionado",
+            "Restaurar backups (.bak) do carro"
+        };
+        new AlertDialog.Builder(requireContext())
+            .setTitle("Diagnóstico e AutoFix")
+            .setItems(options, (d, which) -> {
+                if (which == 0) {
+                    openLogPicker();
+                    return;
+                }
+                int carPos = carSpinner.getSelectedItemPosition();
+                if (carPos < 0 || carPos >= cars.size()) {
+                    Toast.makeText(requireContext(), "Selecione um carro primeiro.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                AcContentScanner.CarInfo car = cars.get(carPos);
+                File carDir = new File(rootInput.getText().toString().trim(), "content/cars/" + car.folder);
+                AcAutoFixer.FixReport report = (which == 1)
+                    ? AcAutoFixer.fixCar(carDir)
+                    : AcAutoFixer.restoreCar(carDir);
+                String msg = report.hasChangesOrWarnings()
+                    ? report.summary()
+                    : (which == 1 ? "Nada para corrigir neste carro." : "Nenhum backup (.bak) encontrado.");
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show();
+            })
+            .show();
     }
 
     private void openLogPicker() {
@@ -323,10 +354,6 @@ public class AcLauncherFragment extends Fragment {
             AcContentScanner.TrackInfo track = tracks.get(trackPos);
             String skin = car.skins.isEmpty() ? "" : car.skins.get(0);
             String layout = (layoutPos >= 0 && layoutPos < track.layouts.size()) ? track.layouts.get(layoutPos) : "";
-            AcAutoFixer.FixReport fix = AcAutoFixer.fixCar(new File(path, "content/cars/" + car.folder));
-            if (fix.hasChangesOrWarnings()) {
-                Toast.makeText(requireContext(), fix.summary(), Toast.LENGTH_LONG).show();
-            }
             try {
                 AcRaceIniGenerator.writeRaceIni(c, car.folder, skin, track.folder, layout);
             } catch (Exception e) {
