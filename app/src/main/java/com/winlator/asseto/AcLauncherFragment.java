@@ -42,6 +42,7 @@ public class AcLauncherFragment extends Fragment {
     private static final String PREF_AC_ROOT = "asseto_ac_root_path";
     private static final int REQ_PICK_FOLDER = 9101;
     private static final int REQ_PICK_LOG = 9102;
+    private static final int REQ_PICK_MOD = 9103;
 
     private EditText rootInput;
     private TextView statusText;
@@ -158,13 +159,18 @@ public class AcLauncherFragment extends Fragment {
         String[] options = new String[] {
             "Analisar log.txt do Assetto Corsa",
             "AutoFix no carro selecionado",
-            "Restaurar backups (.bak) do carro"
+            "Restaurar backups (.bak) do carro",
+            "Instalar mod (.zip / .7z)"
         };
         new AlertDialog.Builder(requireContext())
             .setTitle("Diagnóstico e AutoFix")
             .setItems(options, (d, which) -> {
                 if (which == 0) {
                     openLogPicker();
+                    return;
+                }
+                if (which == 3) {
+                    openModPicker();
                     return;
                 }
                 int carPos = carSpinner.getSelectedItemPosition();
@@ -183,6 +189,13 @@ public class AcLauncherFragment extends Fragment {
                 Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show();
             })
             .show();
+    }
+
+    private void openModPicker() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        startActivityForResult(intent, REQ_PICK_MOD);
     }
 
     private void openLogPicker() {
@@ -211,6 +224,33 @@ public class AcLauncherFragment extends Fragment {
             } else {
                 Toast.makeText(requireContext(), "Não foi possível resolver o caminho da pasta.", Toast.LENGTH_LONG).show();
             }
+        } else if (requestCode == REQ_PICK_MOD) {
+            String path = rootInput.getText().toString().trim();
+            File acRoot = new File(path);
+            if (!new File(acRoot, "acs.exe").exists()) {
+                Toast.makeText(requireContext(), "Selecione a pasta do Assetto Corsa primeiro.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            statusText.setText("Instalando mod...");
+            new Thread(() -> {
+                String msg;
+                boolean ok = false;
+                try {
+                    AcModInstaller.InstallResult res = AcModInstaller.installFromUri(requireContext(), uri, acRoot);
+                    msg = res.message;
+                    ok = res.filesExtracted > 0;
+                } catch (Exception e) {
+                    msg = "Erro ao instalar mod: " + e.getMessage();
+                }
+                final String finalMsg = msg;
+                final boolean finalOk = ok;
+                if (!isAdded()) return;
+                requireActivity().runOnUiThread(() -> {
+                    Toast.makeText(requireContext(), finalMsg, Toast.LENGTH_LONG).show();
+                    if (finalOk) scanContent();
+                    else statusText.setText(finalMsg);
+                });
+            }).start();
         } else if (requestCode == REQ_PICK_LOG) {
             String result;
             try (InputStream in = requireContext().getContentResolver().openInputStream(uri)) {
