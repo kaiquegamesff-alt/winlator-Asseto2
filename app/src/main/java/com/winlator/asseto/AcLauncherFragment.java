@@ -43,6 +43,7 @@ public class AcLauncherFragment extends Fragment {
     private static final int REQ_PICK_FOLDER = 9101;
     private static final int REQ_PICK_LOG = 9102;
     private static final int REQ_PICK_MOD = 9103;
+    private static final int REQ_BROWSE_MODS = 9104;
 
     private EditText rootInput;
     private TextView statusText;
@@ -160,7 +161,8 @@ public class AcLauncherFragment extends Fragment {
             "Analisar log.txt do Assetto Corsa",
             "AutoFix no carro selecionado",
             "Restaurar backups (.bak) do carro",
-            "Instalar mod (.zip / .7z)"
+            "Instalar mod (.zip / .7z)",
+            "Baixar mods (overtake.gg)"
         };
         new AlertDialog.Builder(requireContext())
             .setTitle("Diagnóstico e AutoFix")
@@ -171,6 +173,10 @@ public class AcLauncherFragment extends Fragment {
                 }
                 if (which == 3) {
                     openModPicker();
+                    return;
+                }
+                if (which == 4) {
+                    openModBrowser();
                     return;
                 }
                 int carPos = carSpinner.getSelectedItemPosition();
@@ -191,6 +197,17 @@ public class AcLauncherFragment extends Fragment {
             .show();
     }
 
+    private void openModBrowser() {
+        String path = rootInput.getText().toString().trim();
+        if (!new File(path, "acs.exe").exists()) {
+            Toast.makeText(requireContext(), "Selecione a pasta do Assetto Corsa primeiro.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        Intent intent = new Intent(requireContext(), AcModBrowserActivity.class);
+        intent.putExtra(AcModBrowserActivity.EXTRA_AC_ROOT, path);
+        startActivityForResult(intent, REQ_BROWSE_MODS);
+    }
+
     private void openModPicker() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -208,6 +225,7 @@ public class AcLauncherFragment extends Fragment {
     @Override
     public void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_BROWSE_MODS) { if (resultCode == Activity.RESULT_OK) scanContent(); return; }
         if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
 
