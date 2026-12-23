@@ -162,7 +162,8 @@ public class AcLauncherFragment extends Fragment {
             "AutoFix no carro selecionado",
             "Restaurar backups (.bak) do carro",
             "Instalar mod (.zip / .7z)",
-            "Baixar mods (overtake.gg)"
+            "Baixar mods (overtake.gg)",
+            "Gerenciar mods (content/)"
         };
         new AlertDialog.Builder(requireContext())
             .setTitle("Diagnóstico e AutoFix")
@@ -177,6 +178,10 @@ public class AcLauncherFragment extends Fragment {
                 }
                 if (which == 4) {
                     openModBrowser();
+                    return;
+                }
+                if (which == 5) {
+                    openContentViewer();
                     return;
                 }
                 int carPos = carSpinner.getSelectedItemPosition();
@@ -195,6 +200,17 @@ public class AcLauncherFragment extends Fragment {
                 Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show();
             })
             .show();
+    }
+
+    private void openContentViewer() {
+        String path = rootInput.getText().toString().trim();
+        if (!new File(path, "content").isDirectory()) {
+            Toast.makeText(requireContext(), "Selecione a pasta do Assetto Corsa primeiro.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        Intent intent = new Intent(requireContext(), AcContentViewerActivity.class);
+        intent.putExtra(AcContentViewerActivity.EXTRA_AC_ROOT, path);
+        startActivityForResult(intent, REQ_BROWSE_MODS);
     }
 
     private void openModBrowser() {
