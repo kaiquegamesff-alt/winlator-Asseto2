@@ -207,7 +207,7 @@ public class AcContentViewerActivity extends AppCompatActivity {
 
         File[] files = dir.listFiles();
         if (files != null) {
-            Arrays.sort(files, Comparator.comparing(File::isFile).thenComparing(f -> f.getName().toLowerCase(Locale.ROOT)));
+            Arrays.sort(files, (a, b) -> a.isDirectory() != b.isDirectory() ? (a.isDirectory() ? -1 : 1) : a.getName().toLowerCase(Locale.ROOT).compareTo(b.getName().toLowerCase(Locale.ROOT)));
             for (File f : files) {
                 entries.add(f);
                 if (f.isDirectory()) {
