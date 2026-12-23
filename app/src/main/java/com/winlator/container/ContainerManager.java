@@ -66,7 +66,7 @@ public class ContainerManager {
                 }
             }
         }
-        catch (JSONException e) {}
+        catch (Exception e) {}
     }
 
     public void activateContainer(Container container) {
