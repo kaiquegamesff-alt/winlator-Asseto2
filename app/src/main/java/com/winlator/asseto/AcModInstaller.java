@@ -4,6 +4,9 @@ import android.content.Context;
 import android.net.Uri;
 
 import org.apache.commons.compress.archivers.sevenz.SevenZArchiveEntry;
+import com.github.junrar.Archive;
+import com.github.junrar.exception.UnsupportedRarV5Exception;
+import com.github.junrar.rarfile.FileHeader;
 import org.apache.commons.compress.archivers.sevenz.SevenZFile;
 
 import java.io.BufferedInputStream;
@@ -58,24 +61,26 @@ public class AcModInstaller {
                 return result;
             }
 
-            if (isRar(tmpFile)) {
-                result.message = "Arquivo .rar não suportado. Extraia ou converta para .zip.";
-                return result;
-            }
-
             if (looksLikeHtml(tmpFile)) {
                 result.message = "O site retornou uma página HTML (login/Cloudflare) em vez do mod.";
                 return result;
             }
 
-            boolean is7z = isSevenZ(tmpFile);
-            boolean isZip = !is7z && isZipFile(tmpFile);
-            if (!is7z && !isZip) {
-                result.message = "Formato não suportado (use .zip ou .7z).";
+            boolean isRarFile = isRar(tmpFile);
+            boolean is7z = !isRarFile && isSevenZ(tmpFile);
+            boolean isZip = !isRarFile && !is7z && isZipFile(tmpFile);
+            if (!isRarFile && !is7z && !isZip) {
+                result.message = "Formato não suportado (use .zip, .7z ou .rar).";
                 return result;
             }
 
-            List<String> entryNames = is7z ? list7zEntries(tmpFile) : listZipEntries(tmpFile);
+            List<String> entryNames;
+            try {
+                entryNames = isRarFile ? listRarEntries(tmpFile) : (is7z ? list7zEntries(tmpFile) : listZipEntries(tmpFile));
+            } catch (UnsupportedRarV5Exception e) {
+                result.message = "Arquivo RAR5 não suportado — use o ZArchiver para converter para .zip.";
+                return result;
+            }
             MappingPlan plan = buildPlan(entryNames);
 
             if (plan.prefixMap.isEmpty()) {
@@ -94,9 +99,11 @@ public class AcModInstaller {
             }
 
             String rootCanonical = acRoot.getCanonicalPath() + File.separator;
-            result.filesExtracted = is7z
-                ? extract7z(tmpFile, acRoot, rootCanonical, plan)
-                : extractZip(tmpFile, acRoot, rootCanonical, plan);
+            result.filesExtracted = isRarFile
+                ? extractRar(tmpFile, acRoot, rootCanonical, plan)
+                : (is7z
+                    ? extract7z(tmpFile, acRoot, rootCanonical, plan)
+                    : extractZip(tmpFile, acRoot, rootCanonical, plan));
 
             result.carsInstalled = plan.cars.size();
             result.tracksInstalled = plan.tracks.size();
@@ -330,6 +337,43 @@ public class AcModInstaller {
                 try (FileOutputStream fos = new FileOutputStream(out)) {
                     int n;
                     while ((n = sz.read(buf)) > 0) fos.write(buf, 0, n);
+                }
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private static List<String> listRarEntries(File f) throws Exception {
+        List<String> names = new ArrayList<>();
+        try (Archive archive = new Archive(f)) {
+            FileHeader fh;
+            while ((fh = archive.nextFileHeader()) != null) {
+                if (!fh.isDirectory()) {
+                    String name = fh.getFileName();
+                    if (name != null) names.add(norm(name));
+                }
+            }
+        }
+        return names;
+    }
+
+    private static int extractRar(File f, File acRoot, String rootCanonical, MappingPlan plan) throws Exception {
+        int count = 0;
+        try (Archive archive = new Archive(f)) {
+            FileHeader fh;
+            while ((fh = archive.nextFileHeader()) != null) {
+                if (fh.isDirectory()) continue;
+                String name = fh.getFileName();
+                if (name == null) continue;
+                String rel = resolveTarget(norm(name), plan);
+                if (rel == null) continue;
+                File out = new File(acRoot, rel);
+                if (!out.getCanonicalPath().startsWith(rootCanonical)) continue;
+                File parent = out.getParentFile();
+                if (parent != null && !parent.exists()) parent.mkdirs();
+                try (FileOutputStream fos = new FileOutputStream(out)) {
+                    archive.extractFile(fh, fos);
                 }
                 count++;
             }
