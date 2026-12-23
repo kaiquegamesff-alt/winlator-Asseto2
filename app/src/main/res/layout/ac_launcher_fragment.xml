@@ -3,14 +3,16 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#0B0D12"
-    android:fillViewport="true">
+    android:fillViewport="true"
+    android:overScrollMode="ifContentScrolls">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="18dp">
 
+        <!-- Hero -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -21,74 +23,34 @@
             android:letterSpacing="0.06" />
 
         <View
-            android:layout_width="64dp"
+            android:layout_width="56dp"
             android:layout_height="4dp"
-            android:layout_marginTop="4dp"
-            android:background="#E10600" />
+            android:layout_marginTop="6dp"
+            android:background="@drawable/ac_btn_primary" />
 
         <TextView
             android:id="@+id/AcStatusText"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:layout_marginBottom="16dp"
-            android:text="SD845 • 854x480 • Turnip + DXVK"
-            android:textColor="#9AA4B2"
-            android:textSize="13sp" />
+            android:layout_marginTop="12dp"
+            android:background="@drawable/ac_status_pill"
+            android:paddingLeft="12dp"
+            android:paddingRight="12dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:text="Verificando ambiente..."
+            android:textColor="#B8C1D4"
+            android:textSize="12sp" />
 
+        <!-- Card Corrida -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#151922"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/ac_card_bg"
+            android:elevation="4dp"
             android:orientation="vertical"
-            android:padding="14dp"
-            android:layout_marginBottom="14dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="PASTA DO JOGO (acs.exe)"
-                android:textColor="#E10600"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:orientation="horizontal">
-
-                <EditText
-                    android:id="@+id/AcRootPathInput"
-                    android:layout_width="0dp"
-                    android:layout_height="42dp"
-                    android:layout_weight="1"
-                    android:background="#0B0D12"
-                    android:hint="/storage/emulated/0/Download/AssettoCorsa"
-                    android:paddingHorizontal="10dp"
-                    android:singleLine="true"
-                    android:textColor="#FFFFFF"
-                    android:textColorHint="#64748B"
-                    android:textSize="13sp" />
-
-                <Button
-                    android:id="@+id/AcScanButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="42dp"
-                    android:layout_marginStart="8dp"
-                    android:backgroundTint="#E10600"
-                    android:text="Salvar"
-                    android:textColor="#FFFFFF" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="#151922"
-            android:orientation="vertical"
-            android:padding="14dp"
-            android:layout_marginBottom="18dp">
+            android:padding="16dp">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -96,107 +58,291 @@
                 android:text="CARRO"
                 android:textColor="#E10600"
                 android:textSize="11sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:letterSpacing="0.08" />
 
             <Spinner
                 android:id="@+id/AcCarSpinner"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="4dp"
-                android:layout_marginBottom="10dp"
-                android:background="#0B0D12" />
+                android:layout_height="46dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/ac_input_bg"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
                 android:text="PISTA"
                 android:textColor="#E10600"
                 android:textSize="11sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:letterSpacing="0.08" />
 
             <Spinner
                 android:id="@+id/AcTrackSpinner"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="4dp"
-                android:layout_marginBottom="10dp"
-                android:background="#0B0D12" />
+                android:layout_height="46dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/ac_input_bg"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
                 android:text="LAYOUT"
                 android:textColor="#E10600"
                 android:textSize="11sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:letterSpacing="0.08" />
 
             <Spinner
                 android:id="@+id/AcLayoutSpinner"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="4dp"
-                android:background="#0B0D12" />
+                android:layout_height="46dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/ac_input_bg"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp" />
+
+            <Button
+                android:id="@+id/AcRaceButton"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/ac_btn_primary"
+                android:elevation="6dp"
+                android:text="JOGAR"
+                android:textColor="#FFFFFF"
+                android:textSize="17sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.1" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/AcRaceButton"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:backgroundTint="#E10600"
-            android:text="JOGAR"
-            android:textColor="#FFFFFF"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.08" />
-
+        <!-- Card Mods -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:orientation="horizontal">
+            android:layout_marginTop="14dp"
+            android:background="@drawable/ac_card_bg"
+            android:elevation="3dp"
+            android:orientation="vertical"
+            android:padding="16dp">
 
-            <Button
-                android:id="@+id/AcConfigButton"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_weight="1"
-                android:layout_marginEnd="6dp"
-                android:backgroundTint="#1F2430"
-                android:text="Driver / DXVK"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="MODS"
+                android:textColor="#E10600"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.08" />
 
-            <Button
-                android:id="@+id/AcControlsButton"
-                android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_weight="1"
-                android:layout_marginStart="6dp"
-                android:backgroundTint="#1F2430"
-                android:text="Controles"
-                android:textColor="#FFFFFF"
-                android:textSize="13sp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/AcInstallModButton"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/ac_btn_secondary"
+                    android:text="Instalar Mod"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/AcBrowseModsButton"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/ac_btn_secondary"
+                    android:text="Baixar Mods"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/AcManageModsButton"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/ac_btn_secondary"
+                    android:text="Gerenciar Mods"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/AcAutoFixButton"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/ac_btn_accent"
+                    android:text="AutoFix"
+                    android:textAllCaps="false"
+                    android:textColor="#FF6B66"
+                    android:textSize="13sp" />
+            </LinearLayout>
         </LinearLayout>
 
-        <Button
-            android:id="@+id/AcPresetsButton"
+        <!-- Card Configuracao e Ferramentas -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:layout_marginTop="10dp"
-            android:backgroundTint="#1F2430"
-            android:text="Presets (vídeo / controles)"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp" />
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/ac_card_bg"
+            android:elevation="3dp"
+            android:orientation="vertical"
+            android:padding="16dp">
 
-        <Button
-            android:id="@+id/AcLogButton"
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="CONFIGURAÇÃO E DIAGNÓSTICO"
+                android:textColor="#E10600"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.08" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/AcConfigButton"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/ac_btn_secondary"
+                    android:text="Driver / DXVK"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/AcControlsButton"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/ac_btn_secondary"
+                    android:text="Controles"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/AcPresetsButton"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/ac_btn_secondary"
+                    android:text="Presets"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/AcLogButton"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/ac_btn_secondary"
+                    android:text="Analisar log.txt"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Card Pasta do Jogo -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:layout_marginTop="10dp"
-            android:backgroundTint="#151922"
-            android:text="Diagnóstico do log.txt"
-            android:textColor="#CBD5E1"
-            android:textSize="13sp" />
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="20dp"
+            android:background="@drawable/ac_card_bg"
+            android:elevation="2dp"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="PASTA DO JOGO (acs.exe)"
+                android:textColor="#E10600"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.08" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/AcRootPathInput"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/ac_input_bg"
+                    android:hint="/storage/emulated/0/Download/AssettoCorsaLite"
+                    android:inputType="text"
+                    android:paddingLeft="12dp"
+                    android:paddingRight="12dp"
+                    android:singleLine="true"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#5E677A"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/AcScanButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:background="@drawable/ac_btn_accent"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:text="Escolher"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
 
     </LinearLayout>
 </ScrollView>

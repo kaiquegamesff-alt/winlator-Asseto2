@@ -85,7 +85,15 @@ public class AcLauncherFragment extends Fragment {
 
         scanBtn.setOnClickListener(v -> openFolderPicker());
         raceBtn.setOnClickListener(v -> launchRace());
-        logBtn.setOnClickListener(v -> showDiagnosticsDialog());
+        logBtn.setOnClickListener(v -> openLogPicker());
+        Button installModBtn = view.findViewById(R.id.AcInstallModButton);
+        Button browseModsBtn = view.findViewById(R.id.AcBrowseModsButton);
+        Button manageModsBtn = view.findViewById(R.id.AcManageModsButton);
+        Button autoFixBtn = view.findViewById(R.id.AcAutoFixButton);
+        if (installModBtn != null) installModBtn.setOnClickListener(v -> openModPicker());
+        if (browseModsBtn != null) browseModsBtn.setOnClickListener(v -> openModBrowser());
+        if (manageModsBtn != null) manageModsBtn.setOnClickListener(v -> openContentViewer());
+        if (autoFixBtn != null) autoFixBtn.setOnClickListener(v -> showAutoFixDialog());
         Button presetsBtn = view.findViewById(R.id.AcPresetsButton);
         if (presetsBtn != null) presetsBtn.setOnClickListener(v -> showPresetsDialog());
         configBtn.setOnClickListener(v -> {
@@ -132,7 +140,7 @@ public class AcLauncherFragment extends Fragment {
             "Controle: Teclado WASD",
             "Controle: Xbox 360 Stick"
         };
-        new AlertDialog.Builder(requireContext())
+        new AlertDialog.Builder(requireContext(), android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle("Presets (video.ini / controls.ini)")
             .setItems(options, (d, which) -> {
                 try {
@@ -156,6 +164,41 @@ public class AcLauncherFragment extends Fragment {
         startActivityForResult(intent, REQ_PICK_FOLDER);
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (getActivity() instanceof androidx.appcompat.app.AppCompatActivity) {
+            androidx.appcompat.app.ActionBar ab = ((androidx.appcompat.app.AppCompatActivity) getActivity()).getSupportActionBar();
+            if (ab != null) ab.setTitle("Assetto Android");
+        }
+    }
+
+    private void showAutoFixDialog() {
+        int carPos = carSpinner.getSelectedItemPosition();
+        if (carPos < 0 || carPos >= cars.size()) {
+            Toast.makeText(requireContext(), "Selecione um carro primeiro.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        AcContentScanner.CarInfo car = cars.get(carPos);
+        String[] options = new String[] {
+            "Aplicar AutoFix em " + car.folder,
+            "Restaurar backups (.bak) de " + car.folder
+        };
+        new AlertDialog.Builder(requireContext(), android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("AutoFix")
+            .setItems(options, (d, which) -> {
+                File carDir = new File(rootInput.getText().toString().trim(), "content/cars/" + car.folder);
+                AcAutoFixer.FixReport report = (which == 0)
+                    ? AcAutoFixer.fixCar(carDir)
+                    : AcAutoFixer.restoreCar(carDir);
+                String msg = report.hasChangesOrWarnings()
+                    ? report.summary()
+                    : (which == 0 ? "Nada para corrigir neste carro." : "Nenhum backup (.bak) encontrado.");
+                Toast.makeText(requireContext(), msg, Toast.LENGTH_LONG).show();
+            })
+            .show();
+    }
+
     private void showDiagnosticsDialog() {
         String[] options = new String[] {
             "Analisar log.txt do Assetto Corsa",
@@ -165,7 +208,7 @@ public class AcLauncherFragment extends Fragment {
             "Baixar mods (overtake.gg)",
             "Gerenciar mods (content/)"
         };
-        new AlertDialog.Builder(requireContext())
+        new AlertDialog.Builder(requireContext(), android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle("Diagnóstico e AutoFix")
             .setItems(options, (d, which) -> {
                 if (which == 0) {
@@ -292,7 +335,7 @@ public class AcLauncherFragment extends Fragment {
             } catch (Exception e) {
                 result = "Erro ao abrir log: " + e.getMessage();
             }
-            new AlertDialog.Builder(requireContext())
+            new AlertDialog.Builder(requireContext(), android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Diagnóstico do log.txt")
                 .setMessage(result)
                 .setPositiveButton("Fechar", null)
@@ -359,7 +402,7 @@ public class AcLauncherFragment extends Fragment {
     }
 
     private void promptGameFolder() {
-        new AlertDialog.Builder(requireContext())
+        new AlertDialog.Builder(requireContext(), android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle("Pasta do Assetto Corsa")
             .setMessage("Selecione no gerenciador de arquivos a pasta onde está o acs.exe:")
             .setPositiveButton("Escolher pasta", (d, w) -> openFolderPicker())
