@@ -11,6 +11,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -30,7 +31,6 @@ public class AcModInstaller {
     }
 
     private static class MappingPlan {
-        // Maps detected archive prefix (e.g. "MyPack/ferrari_f40/") -> relative target inside acRoot (e.g. "content/cars/ferrari_f40/")
         final Map<String, String> prefixMap = new HashMap<>();
         final Set<String> cars = new HashSet<>();
         final Set<String> tracks = new HashSet<>();
@@ -53,7 +53,28 @@ public class AcModInstaller {
                 while ((n = is.read(buf)) > 0) fos.write(buf, 0, n);
             }
 
+            if (tmpFile.length() < 16) {
+                result.message = "Arquivo vazio ou incompleto.";
+                return result;
+            }
+
+            if (isRar(tmpFile)) {
+                result.message = "Arquivo .rar não suportado. Extraia ou converta para .zip.";
+                return result;
+            }
+
+            if (looksLikeHtml(tmpFile)) {
+                result.message = "O site retornou uma página HTML (login/Cloudflare) em vez do mod.";
+                return result;
+            }
+
             boolean is7z = isSevenZ(tmpFile);
+            boolean isZip = !is7z && isZipFile(tmpFile);
+            if (!is7z && !isZip) {
+                result.message = "Formato não suportado (use .zip ou .7z).";
+                return result;
+            }
+
             List<String> entryNames = is7z ? list7zEntries(tmpFile) : listZipEntries(tmpFile);
             MappingPlan plan = buildPlan(entryNames);
 
@@ -68,7 +89,7 @@ public class AcModInstaller {
                 }
                 result.message = looksLikeSkin
                     ? "Este arquivo parece ser uma SKIN, não um carro/pista completo."
-                    : "Nenhum carro ou pista reconhecido neste arquivo.";
+                    : "Nenhum carro ou pista reconhecido neste arquivo (" + entryNames.size() + " itens).";
                 return result;
             }
 
@@ -87,18 +108,51 @@ public class AcModInstaller {
                     + result.tracksInstalled + " pista(s) (" + result.filesExtracted + " arquivos).";
             }
             return result;
+        } catch (Exception e) {
+            String detail = e.getMessage();
+            if (detail == null || detail.trim().isEmpty()) {
+                detail = e.getClass().getSimpleName();
+            }
+            throw new Exception(detail, e);
         } finally {
             if (tmpFile.exists()) tmpFile.delete();
         }
     }
 
-    private static boolean isSevenZ(File f) throws Exception {
-        byte[] sig = new byte[6];
+    private static byte[] readHeader(File f, int len) throws Exception {
+        byte[] sig = new byte[len];
         try (FileInputStream fis = new FileInputStream(f)) {
-            if (fis.read(sig) < 6) return false;
+            int n = fis.read(sig);
+            if (n < 0) return new byte[0];
+            if (n < len) {
+                byte[] out = new byte[n];
+                System.arraycopy(sig, 0, out, 0, n);
+                return out;
+            }
         }
-        return sig[0] == 0x37 && sig[1] == 0x7A && (sig[2] & 0xFF) == 0xBC
+        return sig;
+    }
+
+    private static boolean isSevenZ(File f) throws Exception {
+        byte[] sig = readHeader(f, 6);
+        return sig.length >= 6 && sig[0] == 0x37 && sig[1] == 0x7A && (sig[2] & 0xFF) == 0xBC
             && (sig[3] & 0xFF) == 0xAF && sig[4] == 0x27 && sig[5] == 0x1C;
+    }
+
+    private static boolean isZipFile(File f) throws Exception {
+        byte[] sig = readHeader(f, 4);
+        return sig.length >= 4 && sig[0] == 0x50 && sig[1] == 0x4B;
+    }
+
+    private static boolean isRar(File f) throws Exception {
+        byte[] sig = readHeader(f, 4);
+        return sig.length >= 4 && sig[0] == 0x52 && sig[1] == 0x61 && sig[2] == 0x72 && sig[3] == 0x21;
+    }
+
+    private static boolean looksLikeHtml(File f) throws Exception {
+        byte[] sig = readHeader(f, 64);
+        String s = new String(sig, StandardCharsets.UTF_8).trim().toLowerCase(Locale.ROOT);
+        return s.startsWith("<!doctype") || s.startsWith("<html") || s.startsWith("<head") || s.startsWith("<script");
     }
 
     private static String norm(String raw) {
@@ -109,8 +163,16 @@ public class AcModInstaller {
     }
 
     private static List<String> listZipEntries(File f) throws Exception {
+        try {
+            return listZipWithCharset(f, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return listZipWithCharset(f, StandardCharsets.ISO_8859_1);
+        }
+    }
+
+    private static List<String> listZipWithCharset(File f, java.nio.charset.Charset cs) throws Exception {
         List<String> names = new ArrayList<>();
-        try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(new FileInputStream(f)))) {
+        try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(new FileInputStream(f)), cs)) {
             ZipEntry e;
             while ((e = zis.getNextEntry()) != null) {
                 if (!e.isDirectory()) names.add(norm(e.getName()));
@@ -135,54 +197,75 @@ public class AcModInstaller {
         for (String path : entries) {
             String lower = path.toLowerCase(Locale.ROOT);
 
-            // Caso A: estrutura content/cars/<mod>/ ou content/tracks/<mod>/
-            int cIdx = lower.indexOf("content/cars/");
-            if (cIdx >= 0) {
-                String after = path.substring(cIdx + "content/cars/".length());
-                int slash = after.indexOf('/');
-                if (slash > 0) {
-                    String mod = after.substring(0, slash);
-                    String srcPrefix = path.substring(0, cIdx + "content/cars/".length() + slash + 1);
-                    plan.prefixMap.put(srcPrefix, "content/cars/" + mod + "/");
-                    plan.cars.add(mod);
-                }
-                continue;
-            }
-            int tIdx = lower.indexOf("content/tracks/");
-            if (tIdx >= 0) {
-                String after = path.substring(tIdx + "content/tracks/".length());
-                int slash = after.indexOf('/');
-                if (slash > 0) {
-                    String mod = after.substring(0, slash);
-                    String srcPrefix = path.substring(0, tIdx + "content/tracks/".length() + slash + 1);
-                    plan.prefixMap.put(srcPrefix, "content/tracks/" + mod + "/");
-                    plan.tracks.add(mod);
-                }
-                continue;
-            }
+            // Caso A: content/cars/<mod>/ ou cars/<mod>/
+            if (registerContainerPath(plan, path, lower, "content/cars/", true)) continue;
+            if (registerContainerPath(plan, path, lower, "content/tracks/", false)) continue;
+            if (registerContainerPath(plan, path, lower, "cars/", true)) continue;
+            if (registerContainerPath(plan, path, lower, "tracks/", false)) continue;
 
-            // Caso B: carro solto (<mod>/data.acd, <mod>/data/car.ini, <mod>/collider.kn5)
+            // Caso B: carro solto
             registerMarker(plan, path, lower, "/data.acd", true);
             registerMarker(plan, path, lower, "/data/car.ini", true);
             registerMarker(plan, path, lower, "/collider.kn5", true);
+            registerMarker(plan, path, lower, "/ui/ui_car.json", true);
 
-            // Caso C: pista solta (<mod>/models.ini, <mod>/ui/ui_track.json)
+            // Caso C: pista solta (incluindo models_*.ini e ui/<layout>/ui_track.json)
             registerMarker(plan, path, lower, "/models.ini", false);
             registerMarker(plan, path, lower, "/ui/ui_track.json", false);
+            registerMarker(plan, path, lower, "/data/surfaces.ini", false);
+            registerModelsIniPattern(plan, path, lower);
+            registerNestedTrackUi(plan, path, lower);
         }
         return plan;
+    }
+
+    private static boolean registerContainerPath(MappingPlan plan, String path, String lower, String token, boolean isCar) {
+        int idx = lower.indexOf(token);
+        if (idx < 0) return false;
+        if (idx > 0 && path.charAt(idx - 1) != '/') return false;
+        String after = path.substring(idx + token.length());
+        int slash = after.indexOf('/');
+        if (slash <= 0) return false;
+        String mod = after.substring(0, slash);
+        if (mod.isEmpty() || mod.equals(".")) return false;
+        String srcPrefix = path.substring(0, idx + token.length() + slash + 1);
+        plan.prefixMap.put(srcPrefix, (isCar ? "content/cars/" : "content/tracks/") + mod + "/");
+        if (isCar) plan.cars.add(mod);
+        else plan.tracks.add(mod);
+        return true;
+    }
+
+    private static void registerModelsIniPattern(MappingPlan plan, String path, String lower) {
+        int lastSlash = lower.lastIndexOf('/');
+        if (lastSlash <= 0) return;
+        String file = lower.substring(lastSlash + 1);
+        if (!file.startsWith("models_") || !file.endsWith(".ini")) return;
+        String dir = path.substring(0, lastSlash);
+        addFolder(plan, dir, false);
+    }
+
+    private static void registerNestedTrackUi(MappingPlan plan, String path, String lower) {
+        if (!lower.endsWith("/ui_track.json")) return;
+        int uiIdx = lower.lastIndexOf("/ui/");
+        if (uiIdx <= 0) return;
+        String dir = path.substring(0, uiIdx);
+        addFolder(plan, dir, false);
     }
 
     private static void registerMarker(MappingPlan plan, String path, String lower, String marker, boolean isCar) {
         if (!lower.endsWith(marker)) return;
         String dir = path.substring(0, path.length() - marker.length());
+        addFolder(plan, dir, isCar);
+    }
+
+    private static void addFolder(MappingPlan plan, String dir, boolean isCar) {
+        if (dir.isEmpty()) return;
         int lastSlash = dir.lastIndexOf('/');
         String mod = lastSlash >= 0 ? dir.substring(lastSlash + 1) : dir;
-        if (mod.isEmpty() || mod.equalsIgnoreCase("content") || mod.equalsIgnoreCase("cars") || mod.equalsIgnoreCase("tracks")) return;
+        if (mod.isEmpty() || mod.equalsIgnoreCase("content") || mod.equalsIgnoreCase("cars") || mod.equalsIgnoreCase("tracks") || mod.equalsIgnoreCase("ui")) return;
         String srcPrefix = dir + "/";
         if (plan.prefixMap.containsKey(srcPrefix)) return;
-        String target = (isCar ? "content/cars/" : "content/tracks/") + mod + "/";
-        plan.prefixMap.put(srcPrefix, target);
+        plan.prefixMap.put(srcPrefix, (isCar ? "content/cars/" : "content/tracks/") + mod + "/");
         if (isCar) plan.cars.add(mod);
         else plan.tracks.add(mod);
     }
@@ -201,9 +284,17 @@ public class AcModInstaller {
     }
 
     private static int extractZip(File f, File acRoot, String rootCanonical, MappingPlan plan) throws Exception {
+        try {
+            return extractZipWithCharset(f, acRoot, rootCanonical, plan, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return extractZipWithCharset(f, acRoot, rootCanonical, plan, StandardCharsets.ISO_8859_1);
+        }
+    }
+
+    private static int extractZipWithCharset(File f, File acRoot, String rootCanonical, MappingPlan plan, java.nio.charset.Charset cs) throws Exception {
         int count = 0;
         byte[] buf = new byte[65536];
-        try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(new FileInputStream(f)))) {
+        try (ZipInputStream zis = new ZipInputStream(new BufferedInputStream(new FileInputStream(f)), cs)) {
             ZipEntry e;
             while ((e = zis.getNextEntry()) != null) {
                 if (e.isDirectory()) continue;
